@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 530" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" fill="#ecece8">
 <rect width="1200" height="530" rx="14" fill="#0e0f12"/>
-<text x="36" y="52" font-size="27" font-weight="700">Only types on the smallest GPT model made a clear difference</text>
+<text x="36" y="52" font-size="27" font-weight="700">Only one clear effect: types made gpt-6-luna worse</text>
 <text x="36" y="84" font-size="18" fill="#9a9a94">Change in pass rate against the same language without the feature, in points. Lines are 95% intervals.</text>
 <text x="230" y="136" font-size="20" font-weight="700">gpt-6-luna</text><text x="670" y="136" font-size="17" fill="#9a9a94" text-anchor="end">50% pass without any feature</text>
 <line x1="230.0" x2="230.0" y1="156" y2="460" stroke="#2b2e35" stroke-width="1"/><text x="230.0" y="488" font-size="16" fill="#9a9a94" text-anchor="middle">-60</text>
@@ -18,15 +18,15 @@
 <line x1="413.1" x2="556.3" y1="365.0" y2="365.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="487.6" cy="365.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="487.6" y="351.0" font-size="17" font-weight="700" text-anchor="middle">-7</text>
 <text x="36" y="429.0" font-size="19">detailed errors</text>
 <line x1="482.8" x2="595.6" y1="423.0" y2="423.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="541.9" cy="423.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="541.9" y="409.0" font-size="17" font-weight="700" text-anchor="middle">+4</text>
-<text x="720" y="136" font-size="20" font-weight="700">claude-haiku-5-5</text><text x="1160" y="136" font-size="17" fill="#9a9a94" text-anchor="end">92% pass without any feature</text>
+<text x="720" y="136" font-size="20" font-weight="700">claude-haiku-5-5</text><text x="1160" y="136" font-size="17" fill="#9a9a94" text-anchor="end">88% pass without any feature</text>
 <line x1="720.0" x2="720.0" y1="156" y2="460" stroke="#2b2e35" stroke-width="1"/><text x="720.0" y="488" font-size="16" fill="#9a9a94" text-anchor="middle">-60</text>
 <line x1="817.8" x2="817.8" y1="156" y2="460" stroke="#2b2e35" stroke-width="1"/><text x="817.8" y="488" font-size="16" fill="#9a9a94" text-anchor="middle">-40</text>
 <line x1="915.6" x2="915.6" y1="156" y2="460" stroke="#2b2e35" stroke-width="1"/><text x="915.6" y="488" font-size="16" fill="#9a9a94" text-anchor="middle">-20</text>
 <line x1="1013.3" x2="1013.3" y1="156" y2="460" stroke="#9a9a94" stroke-width="2"/><text x="1013.3" y="488" font-size="16" fill="#9a9a94" text-anchor="middle">0</text>
 <line x1="1111.1" x2="1111.1" y1="156" y2="460" stroke="#2b2e35" stroke-width="1"/><text x="1111.1" y="488" font-size="16" fill="#9a9a94" text-anchor="middle">+20</text>
-<line x1="933.9" x2="1028.6" y1="191.0" y2="191.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="985.8" cy="191.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="985.8" y="177.0" font-size="17" font-weight="700" text-anchor="middle">-6</text>
-<line x1="970.6" x2="1040.8" y1="249.0" y2="249.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="1007.2" cy="249.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="1007.2" y="235.0" font-size="17" font-weight="700" text-anchor="middle">-1</text>
-<line x1="982.8" x2="1053.1" y1="307.0" y2="307.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="1016.4" cy="307.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="1016.4" y="293.0" font-size="17" font-weight="700" text-anchor="middle">+1</text>
-<line x1="970.6" x2="1046.9" y1="365.0" y2="365.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="1010.3" cy="365.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="1010.3" y="351.0" font-size="17" font-weight="700" text-anchor="middle">-1</text>
-<line x1="973.6" x2="1050.0" y1="423.0" y2="423.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="1013.3" cy="423.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="1013.3" y="409.0" font-size="17" font-weight="700" text-anchor="middle">+0</text>
+<line x1="944.9" x2="1035.3" y1="191.0" y2="191.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="991.3" cy="191.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="991.3" y="177.0" font-size="17" font-weight="700" text-anchor="middle">-4</text>
+<line x1="974.2" x2="1067.1" y1="249.0" y2="249.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="1015.8" cy="249.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="1015.8" y="235.0" font-size="17" font-weight="700" text-anchor="middle">+1</text>
+<line x1="984.0" x2="1045.1" y1="307.0" y2="307.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="1013.3" cy="307.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="1013.3" y="293.0" font-size="17" font-weight="700" text-anchor="middle">0</text>
+<line x1="979.1" x2="1057.3" y1="365.0" y2="365.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="1018.2" cy="365.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="1018.2" y="351.0" font-size="17" font-weight="700" text-anchor="middle">+1</text>
+<line x1="964.4" x2="1042.7" y1="423.0" y2="423.0" stroke="#77777a" stroke-width="3" stroke-linecap="round"/><circle cx="1003.6" cy="423.0" r="8" fill="#77777a" stroke="#0e0f12" stroke-width="2"/><text x="1003.6" y="409.0" font-size="17" font-weight="700" text-anchor="middle">-2</text>
 </svg>

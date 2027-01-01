@@ -1,6 +1,7 @@
 """Give a model one task in one version of Dial, let it run programs, then score its last program."""
 import functools
 import json
+import os
 import time
 import urllib.error
 import urllib.request
@@ -347,7 +348,8 @@ def client_for(model):
     return OpenAI if model.startswith("gpt") else Gemini if model.startswith("gemini") else Claude
 
 
-def solve(model, cond, task_id, rep, key="proxy"):
+def solve(model, cond, task_id, rep):
+    key = os.environ.get("OPENAI_API_KEY" if model.startswith("gpt") else "GEMINI_API_KEY", "not-set")  # the Claude SDK reads its own
     task, t0 = BY_ID[task_id], time.time()
     rec = {"model": model, "cond": cond, "task": task_id, "rep": rep, "runs": 0, "outcomes": [], "kinds": [], "in": 0, "cached": 0, "out": 0}
     last, nudged = None, False
