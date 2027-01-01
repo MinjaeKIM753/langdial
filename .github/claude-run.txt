@@ -1,0 +1,1 @@
+--models claude-opus-5-6 claude-haiku-5-5 --tasks merge tax --conds base types --reps 1 --budget 2 --workers 8 --minutes 10

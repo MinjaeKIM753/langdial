@@ -1,0 +1,325 @@
+# A small shop. run() takes commands and returns the lines to show.
+# items:  sku -> [price, stock, grams, category]      categories: 1 normal, 2 bulk, 3 book
+# custs:  name -> [points, spent, owed]
+# orders: id -> [customer, status, total, paid, points used, line, line, ...]   line: "sku*quantity*unit price"
+# info:   counters: "orders", "sales", "refunds"
+fn run(commands‹t: list[str]›)‹t -> list[str]›‹n needs file, net, clock›‹c ensures len(result) >= len(commands)› {
+  let items‹t: map[str, list[int]]› = {};
+  let custs‹t: map[str, list[int]]› = {};
+  let orders‹t: map[str, list[str]]› = {};
+  let info‹t: map[str, int]› = {};
+  info["orders"] = 0;
+  info["sales"] = 0;
+  info["refunds"] = 0;
+  let out‹t: list[str]› = [];
+  for line in commands {
+    for shown in handle(line, items, custs, orders, info) { push(out, shown); }
+  }
+  return out;
+}
+fn handle(line‹t: str›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›, info‹t: map[str, int]›)‹t -> list[str]›‹n needs file, net, clock›‹c ensures len(result) > 0› {
+  let w = split(line, " ");
+  let problem = check_command(w, items, custs, orders);
+  if (problem != "") { return ["error " + problem]; }
+  let out = [""];
+  if (w[0] == "report") { return report(w[1], items, custs, orders, info); }
+  if (w[0] == "show") { return [show_one(w[1], w[2], items, custs, orders)]; }
+  if (w[0] == "item") { out[0] = add_item(w, items); }
+  if (w[0] == "stock") { out[0] = add_stock(w[1], num(w[2]), items); }
+  if (w[0] == "price") { out[0] = set_price(w[1], num(w[2]), items); }
+  if (w[0] == "cust") { out[0] = add_customer(w[1], custs); }
+  if (w[0] == "order") { out[0] = place_order(w, items, custs, orders, info); }
+  if (w[0] == "pay") { out[0] = pay(w[1], num(w[2]), custs, orders, info); }
+  if (w[0] == "ship") { out[0] = ship(w[1], orders); }
+  if (w[0] == "cancel") { out[0] = cancel(w[1], items, custs, orders, info); }
+  if (w[0] == "return") { out[0] = return_goods(w[1], w[2], num(w[3]), items, custs, orders, info); }
+  if (!starts_with(out[0], "error")) { journal(line); }
+  return out;
+}
+fn journal(line‹t: str›)‹n needs file, clock›‹c requires line != ""› {
+  let old = "";
+  if (file_exists("journal")) { old = read_file("journal"); }
+  write_file("journal", old + str(now()) + " " + line + "\n");
+}
+fn mail(name‹t: str›, text‹t: str›)‹n needs net›‹c requires name != ""› {
+  http_post("mail/" + name, text);
+}
+
+# ---- checking commands
+fn check_command(w‹t: list[str]›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›)‹t -> str›‹c requires len(w) > 0› {
+  let sizes‹t: map[str, int]› = {};
+  sizes["item"] = 5; sizes["stock"] = 3; sizes["price"] = 3; sizes["cust"] = 2; sizes["pay"] = 3;
+  sizes["ship"] = 2; sizes["cancel"] = 2; sizes["return"] = 4; sizes["show"] = 3; sizes["report"] = 2;
+  if (w[0] == "order") {
+    if (len(w) < 4) { return "usage"; }
+    return check_order(w, items, custs, orders);
+  }
+  if (!has(sizes, w[0])) { return "command"; }
+  if (len(w) != sizes[w[0]]) { return "usage"; }
+  if (w[0] == "item") { return check_numbers(slice(w, 2, 5)); }
+  if (w[0] == "stock" || w[0] == "price") {
+    if (!has(items, w[1])) { return "no item"; }
+    return check_numbers([w[2]]);
+  }
+  if (w[0] == "pay" || w[0] == "ship" || w[0] == "cancel" || w[0] == "return") {
+    if (!has(orders, w[1])) { return "no order"; }
+  }
+  if (w[0] == "pay") { return check_numbers([w[2]]); }
+  if (w[0] == "return") { return check_numbers([w[3]]); }
+  if (w[0] == "show") { return check_show(w[1], w[2], items, custs, orders); }
+  if (w[0] == "report" && !contains(["stock", "sales", "owed"], w[1])) { return "usage"; }
+  return "";
+}
+fn check_numbers(words‹t: list[str]›)‹t -> str›‹c ensures result == "" || result == "number"› {
+  for x in words {
+    if (!is_num(x)) { return "number"; }
+    if (num(x) <= 0) { return "number"; }
+  }
+  return "";
+}
+fn check_order(w‹t: list[str]›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›)‹t -> str›‹c requires len(w) >= 4› {
+  if (has(orders, w[1])) { return "order exists"; }
+  if (!has(custs, w[2])) { return "no customer"; }
+  let wanted‹t: map[str, int]› = {};
+  for part in slice(w, 3, len(w)) {
+    let p = split(part, ":");
+    if (len(p) != 2) { return "usage"; }
+    if (!has(items, p[0])) { return "no item"; }
+    if (check_numbers([p[1]]) != "") { return "number"; }
+    if (!has(wanted, p[0])) { wanted[p[0]] = 0; }
+    wanted[p[0]] = wanted[p[0]] + num(p[1]);
+  }
+  for sku in keys(wanted) {
+    if (wanted[sku] > stock_of(sku, items)) { return "stock " + sku; }
+  }
+  return "";
+}
+fn check_show(what‹t: str›, key‹t: str›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›)‹t -> str›‹c ensures result != "error"› {
+  if (what == "item") { if (has(items, key)) { return ""; } return "no item"; }
+  if (what == "cust") { if (has(custs, key)) { return ""; } return "no customer"; }
+  if (what == "order") { if (has(orders, key)) { return ""; } return "no order"; }
+  return "usage";
+}
+
+# ---- items
+fn add_item(w‹t: list[str]›, items‹t: map[str, list[int]]›)‹t -> str›‹c requires len(w) == 5› {
+  let stock = 0;
+  if (has(items, w[1])) { stock = stock_of(w[1], items); }
+  items[w[1]] = [num(w[2]), stock, num(w[3]), num(w[4])];
+  return "item " + w[1];
+}
+fn add_stock(sku‹t: str›, n‹t: int›, items‹t: map[str, list[int]]›)‹t -> str›‹c requires has(items, sku)› {
+  change_stock(sku, n, items);
+  return "stock " + sku + " " + str(stock_of(sku, items));
+}
+fn change_stock(sku‹t: str›, n‹t: int›, items‹t: map[str, list[int]]›)‹c requires items[sku][1] + n >= 0› {
+  items[sku][1] = items[sku][1] + n;
+}
+fn stock_of(sku‹t: str›, items‹t: map[str, list[int]]›)‹t -> int›‹c ensures result >= 0› { return items[sku][1]; }
+fn price_of(sku‹t: str›, items‹t: map[str, list[int]]›)‹t -> int›‹c ensures result > 0› { return items[sku][0]; }
+fn set_price(sku‹t: str›, price‹t: int›, items‹t: map[str, list[int]]›)‹t -> str›‹c requires price > 0› {
+  let old = price_of(sku, items);
+  items[sku][0] = price;
+  return "price " + sku + " " + str(old) + " to " + str(price);
+}
+fn category_of(sku‹t: str›, items‹t: map[str, list[int]]›)‹t -> int›‹c ensures result > 0› { return items[sku][3]; }
+fn grams_of(sku‹t: str›, items‹t: map[str, list[int]]›)‹t -> int›‹c ensures result > 0› { return items[sku][2]; }
+
+# ---- order lines
+fn make_line(sku‹t: str›, n‹t: int›, price‹t: int›)‹t -> str›‹c requires n > 0 && price > 0› { return sku + "*" + str(n) + "*" + str(price); }
+fn line_sku(line‹t: str›)‹t -> str›‹c ensures result != ""› { return split(line, "*")[0]; }
+fn line_count(line‹t: str›)‹t -> int›‹c ensures result > 0› { return num(split(line, "*")[1]); }
+fn line_price(line‹t: str›)‹t -> int›‹c ensures result > 0› { return num(split(line, "*")[2]); }
+fn order_lines(order‹t: list[str]›)‹t -> list[str]›‹c requires len(order) >= 5› { return slice(order, 5, len(order)); }
+fn line_amount(line‹t: str›, items‹t: map[str, list[int]]›)‹t -> int›‹c ensures result >= 0› {
+  # 10 or more units of a bulk item are 5% cheaper, rounded down in favour of the shop.
+  let amount = line_count(line) * line_price(line);
+  if (category_of(line_sku(line), items) == 2 && line_count(line) >= 10) { amount = amount - amount * 5 / 100; }
+  return amount;
+}
+
+# ---- money
+fn goods_total(lines‹t: list[str]›, items‹t: map[str, list[int]]›)‹t -> int›‹c ensures result >= 0› {
+  let sum = 0;
+  for line in lines { sum = sum + line_amount(line, items); }
+  return sum;
+}
+fn level_of(name‹t: str›, custs‹t: map[str, list[int]]›)‹t -> int›‹c ensures result >= 0 && result <= 2› {
+  let spent = custs[name][1];
+  if (spent >= 50000) { return 2; }
+  if (spent >= 20000) { return 1; }
+  return 0;
+}
+fn level_discount(goods‹t: int›, level‹t: int›)‹t -> int›‹c requires goods >= 0 ensures result <= goods› {
+  let percent = [0, 2, 5];
+  return goods * percent[level] / 100;
+}
+fn tax_of(lines‹t: list[str]›, discount‹t: int›, items‹t: map[str, list[int]]›)‹t -> int›‹c requires discount >= 0 ensures result >= 0› {
+  # 10% on everything except books; the discount counts in proportion.
+  let goods = goods_total(lines, items);
+  let taxed = 0;
+  for line in lines {
+    if (category_of(line_sku(line), items) != 3) { taxed = taxed + line_amount(line, items); }
+  }
+  if (goods == 0) { return 0; }
+  return (taxed - discount * taxed / goods) / 10;
+}
+fn shipping_of(lines‹t: list[str]›, goods‹t: int›, items‹t: map[str, list[int]]›)‹t -> int›‹c ensures result >= 0› {
+  if (goods >= 5000) { return 0; }
+  let grams = 0;
+  for line in lines { grams = grams + grams_of(line_sku(line), items) * line_count(line); }
+  if (grams <= 500) { return 300; }
+  if (grams <= 2000) { return 500; }
+  return 500 + (grams - 2000 + 999) / 1000 * 100;
+}
+fn total_of(lines‹t: list[str]›, name‹t: str›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›)‹t -> int›‹c requires len(lines) > 0 ensures result >= 0› {
+  let goods = goods_total(lines, items);
+  let discount = level_discount(goods, level_of(name, custs));
+  return goods - discount + tax_of(lines, discount, items) + shipping_of(lines, goods - discount, items);
+}
+
+# ---- customers
+fn add_customer(name‹t: str›, custs‹t: map[str, list[int]]›)‹t -> str›‹c ensures result != ""› {
+  if (has(custs, name)) { return "error customer exists"; }
+  custs[name] = [0, 0, 0];
+  return "customer " + name;
+}
+fn change_points(name‹t: str›, n‹t: int›, custs‹t: map[str, list[int]]›)‹c ensures custs[name][0] >= 0› {
+  custs[name][0] = custs[name][0] + n;
+  if (custs[name][0] < 0) { custs[name][0] = 0; }
+}
+fn change_spent(name‹t: str›, n‹t: int›, custs‹t: map[str, list[int]]›)‹c requires custs[name][1] + n >= 0› { custs[name][1] = custs[name][1] + n; }
+fn change_owed(name‹t: str›, n‹t: int›, custs‹t: map[str, list[int]]›)‹c requires custs[name][2] + n >= 0› { custs[name][2] = custs[name][2] + n; }
+fn points_for(amount‹t: int›)‹t -> int›‹c requires amount >= 0› { return amount / 100; }
+
+# ---- orders
+fn place_order(w‹t: list[str]›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›, info‹t: map[str, int]›)‹t -> str›‹c requires !has(orders, w[1])› {
+  let name = w[2];
+  let lines‹t: list[str]› = [];
+  for part in slice(w, 3, len(w)) {
+    let p = split(part, ":");
+    push(lines, make_line(p[0], num(p[1]), price_of(p[0], items)));
+    change_stock(p[0], -num(p[1]), items);
+  }
+  let total = total_of(lines, name, items, custs);
+  let used = custs[name][0];
+  if (used > total) { used = total; }
+  total = total - used;
+  change_points(name, -used, custs);
+  change_owed(name, total, custs);
+  orders[w[1]] = [name, "open", str(total), "0", str(used)] + lines;
+  info["orders"] = info["orders"] + 1;
+  if (total == 0) { finish_payment(w[1], custs, orders, info); }
+  return "order " + w[1] + " " + str(total);
+}
+fn order_open(order‹t: list[str]›)‹t -> int›‹c ensures result >= 0› { return num(order[2]) - num(order[3]); }
+fn pay(id‹t: str›, amount‹t: int›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›, info‹t: map[str, int]›)‹t -> str›‹c requires amount > 0› {
+  let order = orders[id];
+  if (order[1] != "open") { return "error status " + order[1]; }
+  if (amount > order_open(order)) { return "error too much"; }
+  order[3] = str(num(order[3]) + amount);
+  change_owed(order[0], -amount, custs);
+  if (order_open(order) == 0) { finish_payment(id, custs, orders, info); }
+  return "paid " + id + " " + str(order_open(order)) + " left";
+}
+fn finish_payment(id‹t: str›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›, info‹t: map[str, int]›)‹c requires order_open(orders[id]) == 0 ensures orders[id][1] == "paid"› {
+  let order = orders[id];
+  let total = num(order[2]);
+  order[1] = "paid";
+  change_spent(order[0], total, custs);
+  change_points(order[0], points_for(total), custs);
+  info["sales"] = info["sales"] + total;
+}
+fn ship(id‹t: str›, orders‹t: map[str, list[str]]›)‹t -> str›‹n needs net›‹c requires has(orders, id)› {
+  let order = orders[id];
+  if (order[1] != "paid") { return "error status " + order[1]; }
+  order[1] = "shipped";
+  mail(order[0], "order " + id + " is on its way");
+  return "shipped " + id;
+}
+fn restock(lines‹t: list[str]›, items‹t: map[str, list[int]]›)‹c requires len(lines) > 0› {
+  for line in lines { change_stock(line_sku(line), line_count(line), items); }
+}
+fn cancel(id‹t: str›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›, info‹t: map[str, int]›)‹t -> str›‹c requires has(orders, id)› {
+  let order = orders[id];
+  if (order[1] != "open" && order[1] != "paid") { return "error status " + order[1]; }
+  restock(order_lines(order), items);
+  change_points(order[0], num(order[4]), custs);
+  let back = num(order[3]);
+  if (order[1] == "open") { change_owed(order[0], -order_open(order), custs); }
+  else {
+    change_spent(order[0], -num(order[2]), custs);
+    change_points(order[0], -points_for(num(order[2])), custs);
+    info["sales"] = info["sales"] - num(order[2]);
+  }
+  order[1] = "cancelled";
+  return "cancelled " + id + " " + str(back) + " back";
+}
+fn return_goods(id‹t: str›, sku‹t: str›, n‹t: int›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›, info‹t: map[str, int]›)‹t -> str›‹c requires n > 0› {
+  # Pays back the unit price without tax or discounts, at most what was paid and not yet paid back.
+  let order = orders[id];
+  if (order[1] != "shipped") { return "error status " + order[1]; }
+  let i = 5;
+  while (i < len(order)) {
+    if (line_sku(order[i]) == sku && line_count(order[i]) >= n) {
+      let back = line_price(order[i]) * n;
+      if (back > num(order[3])) { back = num(order[3]); }
+      order[3] = str(num(order[3]) - back);
+      if (line_count(order[i]) == n) {
+        orders[id] = slice(order, 0, i) + slice(order, i + 1, len(order));
+      } else { order[i] = make_line(sku, line_count(order[i]) - n, line_price(order[i])); }
+      change_stock(sku, n, items);
+      change_spent(order[0], -back, custs);
+      info["refunds"] = info["refunds"] + back;
+      return "returned " + id + " " + str(back);
+    }
+    i = i + 1;
+  }
+  return "error not in order";
+}
+
+# ---- showing things
+fn show_one(what‹t: str›, key‹t: str›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›)‹t -> str›‹c ensures result != ""› {
+  if (what == "item") { return show_item(key, items); }
+  if (what == "cust") { return show_customer(key, custs); }
+  return show_order(key, orders);
+}
+fn show_item(sku‹t: str›, items‹t: map[str, list[int]]›)‹t -> str›‹c requires has(items, sku)› {
+  return sku + " price " + str(price_of(sku, items)) + " stock " + str(stock_of(sku, items));
+}
+fn show_customer(name‹t: str›, custs‹t: map[str, list[int]]›)‹t -> str›‹c requires has(custs, name)› {
+  let c = custs[name];
+  return name + " points " + str(c[0]) + " level " + str(level_of(name, custs)) + " owes " + str(c[2]);
+}
+fn show_order(id‹t: str›, orders‹t: map[str, list[str]]›)‹t -> str›‹c requires has(orders, id)› {
+  let order = orders[id];
+  let parts‹t: list[str]› = [];
+  for line in order_lines(order) { push(parts, line_sku(line) + " x" + str(line_count(line))); }
+  return id + " " + order[0] + " " + order[1] + " " + order[2] + " [" + join(parts, ", ") + "]";
+}
+fn report(what‹t: str›, items‹t: map[str, list[int]]›, custs‹t: map[str, list[int]]›, orders‹t: map[str, list[str]]›, info‹t: map[str, int]›)‹t -> list[str]›‹c ensures len(result) > 0› {
+  let out‹t: list[str]› = [];
+  if (what == "stock") {
+    let worth = 0;
+    for sku in keys(items) {
+      push(out, sku + " " + str(stock_of(sku, items)));
+      worth = worth + stock_of(sku, items) * price_of(sku, items);
+    }
+    push(out, "worth " + str(worth));
+  }
+  if (what == "sales") {
+    push(out, "orders " + str(info["orders"]));
+    push(out, "sales " + str(info["sales"] - info["refunds"]));
+  }
+  if (what == "owed") {
+    let sum = 0;
+    for name in keys(custs) {
+      if (custs[name][2] > 0) { push(out, name + " " + str(custs[name][2])); sum = sum + custs[name][2]; }
+    }
+    push(out, "owed " + str(sum));
+  }
+  return out;
+}
+fn starts_with(text‹t: str›, start‹t: str›)‹t -> bool›‹c requires len(start) > 0› {
+  return len(text) >= len(start) && slice(text, 0, len(start)) == start;
+}
