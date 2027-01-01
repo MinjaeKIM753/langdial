@@ -142,19 +142,21 @@ class Parser:
         kind, got, line = self.next()
         if got in ("int", "str", "bool"):
             return got
-        if got == "list":
-            self.expect("[")
-            a = self.type()
-            self.expect("]")
-            return ("list", a)
-        if got == "map":
-            self.expect("[")
+        if got in ("list", "map"):
+            self.expect("<" if "angle" in self.on else "[")
             k = self.type()
-            self.expect(",")
-            v = self.type()
-            self.expect("]")
-            return ("map", k, v)
-        raise DialError(line, "unknown type", expected="int, str, bool, list[T] or map[K, V]", got=got, fix="use one of these types")
+            if got == "map":
+                self.expect(",")
+                v = self.type()
+            self.close_type()
+            return ("list", k) if got == "list" else ("map", k, v)
+        raise DialError(line, "unknown type", expected="int, str, bool, list<T> or map<K, V>" if "angle" in self.on else "int, str, bool, list[T] or map[K, V]", got=got, fix="use one of these types")
+
+    def close_type(self):
+        if "angle" in self.on and self.peek() == ">=":  # list<int>= without a space
+            self.t[self.i] = (self.t[self.i][0], "=", *self.t[self.i][2:])
+        else:
+            self.expect(">" if "angle" in self.on else "]")
 
     def block(self):
         self.expect("{")
@@ -809,8 +811,15 @@ class Program:
         return a[0][a[1]:a[2]]
 
 
+def angle(text):
+    """list[int] -> list<int>, for text that is only types."""
+    return text.replace("[", "<").replace("]", ">")
+
+
 def render(text, on):
     """Turn the ‹t ...›, ‹n ...› and ‹c ...› marks on or off."""
+    if "angle" in on:
+        text = re.sub(r"‹t([^‹›]*)›", lambda m: "‹t" + angle(m.group(1)) + "›", text)
     for mark, feature in (("t", "types"), ("n", "needs"), ("c", "contracts")):
         text = re.sub(rf"‹{mark}([^‹›]*)›", (lambda m: m.group(1)) if feature in on else "", text)
     return text

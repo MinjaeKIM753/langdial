@@ -5,7 +5,7 @@ import time
 import urllib.error
 import urllib.request
 
-from .lang import FEATURES, DialError, Program, render, show
+from .lang import FEATURES, DialError, Program, angle, render, show
 from .changes import merge
 from .tasks import BY_ID, observe
 
@@ -65,8 +65,12 @@ TOOL_TEXT = "Check and run Dial code against the examples."
 SCHEMA = {"type": "object", "properties": {"program": {"type": "string", "description": "the Dial code"}}, "required": ["program"]}
 
 
+EXTRA["angle"] = EXTRA["types"].replace("list[int]", "list<int>").replace("list[str]", "list<str>").replace("list[T], map[K, V]", "list<T>, map<K, V>")
+
+
 def features(cond):
-    return () if cond == "base" else (cond,)
+    """The features that are on. "angle" is types again, written list<int> instead of list[int]."""
+    return {"base": (), "angle": ("types", "angle")}.get(cond, (cond,))
 
 
 def signature(task, cond):
@@ -75,6 +79,8 @@ def signature(task, cond):
     s = f"fn {task.fn}({ps})"
     if "types" in on:
         s += f" -> {task.ret}"
+    if "angle" in on:
+        s = angle(s)
     if "needs" in on and task.needs:
         s += " needs " + ", ".join(task.needs)
     return s
