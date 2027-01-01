@@ -7,6 +7,8 @@ import glob
 import json
 import random
 
+from langdial.agent import PRICES
+
 CONDS = ["base", "types", "angle", "needs", "contracts", "errors"]
 SMALL = "calc csv semver json template sheet schedule diff glob invoice vm booking regex markdown cache include rotate cached rates notify".split()
 
@@ -20,8 +22,10 @@ def load():
     return list(rows.values())
 
 
-def tokens(r):
-    return r["in"] + r["cached"] + r["out"]
+def price(r):
+    """Cost with every input token at full price, so that lucky cache hits do not count as a saving."""
+    p = PRICES[r["model"]]
+    return ((r["in"] + r["cached"]) * p[0] + r["out"] * p[2]) / 1e6
 
 
 def table(rows):
@@ -36,7 +40,7 @@ def table(rows):
             continue
         m = lambda f: sum(sum(map(f, v)) / len(v) for v in by.values()) / len(by)
         out[c] = {"n": sum(map(len, by.values())), "pass": m(lambda r: r["passed"]), "first": m(lambda r: r["outcomes"][:1] == ["ok"]),
-                  "runs": m(lambda r: r["runs"]), "out": m(lambda r: r["out"]), "tokens": m(tokens), "cost": m(lambda r: r["cost"]),
+                  "runs": m(lambda r: r["runs"]), "out": m(lambda r: r["out"]), "cost": m(price),
                   "check": m(lambda r: r["outcomes"].count("check")), "violations": sum(bool(r["violations"]) for r in rows if r["cond"] == c)}
     return out
 
@@ -72,7 +76,7 @@ if __name__ == "__main__":
             for c, v in t.items():
                 line = f"  {c:10} n {v['n']:4} pass {v['pass']:5.1%} first {v['first']:5.1%} runs {v['runs']:.2f} check {v['check']:.2f} out {v['out']:6.0f} cost {v['cost']:.4f} viol {v['violations']}"
                 if c != "base":
-                    p, q = boot(rs, c, lambda r: r["passed"], False), boot(rs, c, lambda r: r["cost"], True)
+                    p, q = boot(rs, c, lambda r: r["passed"], False), boot(rs, c, price, True)
                     line += f" | pass {v['pass'] - t['base']['pass']:+.1%} [{p[0]:+.1%}, {p[1]:+.1%}] cost {v['cost'] / t['base']['cost'] - 1:+.0%} [{q[0]:+.0%}, {q[1]:+.0%}]"
                 print(line)
     print("\ntotal", len(rows), "runs, $%.2f" % sum(r["cost"] for r in rows))

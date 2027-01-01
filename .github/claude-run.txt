@@ -1,5 +1,2 @@
---models claude-haiku-5-5 --conds base types angle needs contracts errors --tasks undo quote --reps 20 --budget 3 --workers 16 --minutes 60
---models claude-haiku-5-5 --conds base types angle needs contracts errors --tasks case bundle --reps 20 --budget 3 --workers 16 --minutes 60
---models claude-haiku-5-5 --conds base types angle needs contracts errors --tasks merge expire --reps 20 --budget 3 --workers 16 --minutes 60
---models claude-haiku-5-5 --conds base types angle needs contracts errors --tasks tax limit --reps 20 --budget 3 --workers 16 --minutes 60
---models claude-haiku-5-5 --conds base types angle needs contracts errors --tasks change decimals --reps 20 --budget 3 --workers 16 --minutes 60
+--models claude-haiku-5-5 --conds types --tasks bundle --reps 20 --budget 1 --workers 20 --minutes 20
+--models claude-haiku-5-5 --conds angle --tasks bundle case --reps 20 --budget 1 --workers 24 --minutes 20

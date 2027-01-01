@@ -337,7 +337,10 @@ class Claude:
         self.items.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": i, "content": t} for i, t in answers]})
 
     def say(self, text):
-        self.items.append({"role": "user", "content": text})
+        # a tool call that was cut off at max_tokens still needs an answer before any other text
+        cut = [b.id for b in self.items[-1]["content"] if b.type == "tool_use"]
+        self.items.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": i, "content": "This call was cut off."} for i in cut]
+                           + [{"type": "text", "text": text}]})
 
 
 def client_for(model):
