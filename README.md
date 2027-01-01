@@ -19,6 +19,11 @@ Six current models from OpenAI, Google and Anthropic were measured on 2027-01-01
 
 ## The switches
 
+![What each switch does: with no feature a wrong call just runs, types and effects stop it before it runs, contracts stop it while it runs, detailed errors say how to fix it](images/switches.png)
+
+<details>
+<summary>The same as text</summary>
+
 | Switch | What it adds | Example |
 |---|---|---|
 | base | nothing | `fn pay(id, amount) { ... }` |
@@ -27,11 +32,22 @@ Six current models from OpenAI, Google and Anthropic were measured on 2027-01-01
 | contracts | conditions checked while running | `fn pay(id, amount) requires amount > 0 { ... }` |
 | errors | errors as JSON with line, code, cause and a fix | `{"line": 3, "error": "syntax error", "expected": "]", "fix": "put ']' before this"}` |
 
+</details>
+
 Without the errors switch the model sees one short line, such as `line 3: syntax error`.
 
 ## Results on the change requests
 
-Ten requests such as "add undo", "merge two customers" or "add bundles" on a shop program of about 50 functions. The model sees two example scripts and is then graded on 16 hidden ones. Every cell is the share of runs that passed all of them.
+Ten requests such as "add undo", "merge two customers" or "add bundles" on a shop program of about 50 functions. The model sees two example scripts and is then graded on 16 hidden ones. Each box is the share of runs that passed all of them.
+
+![Tasks solved by six models with each feature. Only types on gpt-6-luna, 50% to 18%, is clearly worse](images/solved.png)
+
+![Cost per run with each feature. Types cost clearly more on gpt-6.3-astra, gemini-4-hydrogen and claude-haiku-5-5](images/cost.png)
+
+A colored box means the 95% interval does not cross 0. With this many comparisons one or two of those can still be chance.
+
+<details>
+<summary>All numbers as text</summary>
 
 | Model | runs per switch | base | types | needs | contracts | errors |
 |---|---|---|---|---|---|---|
@@ -55,10 +71,18 @@ Cost against base, with every input token at full price:
 
 Brackets are the 95% interval of the difference from base (in points for solved tasks, in percent for cost), from resampling tasks and runs. Bold means the interval does not cross 0. With this many comparisons one or two of those can still be chance.
 
-<details>
-<summary>Results on the 20 small programs (two cheapest models)</summary>
+</details>
+
+### The 20 small programs
 
 CSV and JSON parsing, a spreadsheet, a template engine, a small virtual machine and similar. In a short trial without features, gpt-6.3-astra and gemini-4-hydrogen solved all 20 and gemini-4-carbon 16 of 17, so only the two cheapest models were run in full.
+
+![Small programs solved by claude-haiku-5-5 and gpt-6-luna. No clear difference](images/small-solved.png)
+
+![Cost on small programs. Detailed errors made claude-haiku-5-5 26% cheaper](images/small-cost.png)
+
+<details>
+<summary>All numbers as text</summary>
 
 | Model | runs per switch | base | types | needs | contracts | errors |
 |---|---|---|---|---|---|---|
@@ -94,12 +118,21 @@ Small models sometimes write the program as plain chat text and never call the t
 
 ## How it differs from earlier work
 
+![What earlier studies looked at and what the AI had to do in each](images/related.png)
+
+Sources: [Type-Error Ablation and AI Coding Agents](https://arxiv.org/abs/2606.01522), [Evil Martians on type errors](https://evilmartians.com/chronicles/type-errors-cost-our-coding-agents-under-one-percent-of-their-time), [ETAS](https://arxiv.org/abs/2607.17780).
+
+<details>
+<summary>The same as text</summary>
+
 | Work | What it compares |
 |---|---|
 | [Type-Error Ablation and AI Coding Agents](https://arxiv.org/abs/2606.01522) | four levels of type error detail, repairing programs with one planted error |
 | [Evil Martians on type errors](https://evilmartians.com/chronicles/type-errors-cost-our-coding-agents-under-one-percent-of-their-time) | JavaScript and TypeScript, and Ruby with and without type tools, on real repositories |
 | [ETAS](https://arxiv.org/abs/2607.17780) | a language with effect types for agent systems, without a coding comparison |
 | langdial | four features, one at a time, in the same unseen language, with six models |
+
+</details>
 
 The Evil Martians study also found no gain in solved tasks from types in Ruby, on real code.
 
@@ -110,15 +143,16 @@ Python 3.10 or newer, no packages needed for OpenAI and Gemini. Claude needs `pi
 ```bash
 python analyze.py                 # the tables, from the stored runs
 python chart.py                   # chart.svg
+python images.py                  # images/, needs Node with Playwright
 python -m pytest -q tests         # needs pytest
 OPENAI_API_KEY=... python bench.py --models gpt-6-luna --tasks undo merge --reps 2 --out my.jsonl --budget 1
 ```
 
 `bench.py` stops starting new runs at the budget, and a stopped run continues where it was. The Claude runs were made by `.github/workflows/claude.yml` with a repository secret.
 
-| Path | Content |
-|---|---|
-| `langdial/lang.py` | the Dial language with its switches |
-| `langdial/tasks.py`, `changes.py`, `store.dial` | the 30 tasks, hidden tests and the shop program |
-| `langdial/agent.py` | prompts, model clients, grading |
-| `results/*.jsonl` | every run with its program, tokens and cost |
+### Files
+
+- `langdial/lang.py`: the Dial language with its switches
+- `langdial/tasks.py`, `changes.py`, `store.dial`: the 30 tasks, hidden tests and the shop program
+- `langdial/agent.py`: prompts, model clients, grading
+- `results/*.jsonl`: every run with its program, tokens and cost
