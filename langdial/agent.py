@@ -281,6 +281,9 @@ class OpenAI:
     def reply(self, answers):
         self.items += [{"type": "function_call_output", "call_id": i, "output": t} for i, t in answers]
 
+    def say(self, text):
+        self.items.append({"role": "user", "content": text})
+
 
 class Gemini:
     def __init__(self, model, system, user, key):
@@ -308,6 +311,9 @@ class Gemini:
         self.items.append({"role": "user", "parts": [
             {"functionResponse": {"name": "run", "response": {"result": t}, **({"id": i} if i else {})}} for i, t in answers]})
 
+    def say(self, text):
+        self.items.append({"role": "user", "parts": [{"text": text}]})
+
 
 class Claude:
     def __init__(self, model, system, user, key):
@@ -330,6 +336,9 @@ class Claude:
     def reply(self, answers):
         self.items.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": i, "content": t} for i, t in answers]})
 
+    def say(self, text):
+        self.items.append({"role": "user", "content": text})
+
 
 def client_for(model):
     return OpenAI if model.startswith("gpt") else Gemini if model.startswith("gemini") else Claude
@@ -338,14 +347,19 @@ def client_for(model):
 def solve(model, cond, task_id, rep, key="proxy"):
     task, t0 = BY_ID[task_id], time.time()
     rec = {"model": model, "cond": cond, "task": task_id, "rep": rep, "runs": 0, "outcomes": [], "kinds": [], "in": 0, "cached": 0, "out": 0}
-    last = None
+    last, nudged = None, False
     c = client_for(model)(model, SPEC + EXTRA[cond] + RULES, prompt(task, cond), key)
     while True:
         calls, use = c.step()
         for k in use:
             rec[k] += use[k]
         if not calls:
-            break
+            if rec["runs"] or nudged:
+                break
+            # some models write the program as plain text instead of using the tool, so ask once
+            nudged = True
+            c.say("Nothing was run yet. Send the program with the run tool.")
+            continue
         answers = []
         for i, src in calls:
             if rec["runs"] >= MAX_RUNS:
@@ -363,5 +377,5 @@ def solve(model, cond, task_id, rep, key="proxy"):
         c.reply(answers)
     p = PRICES[model]
     rec.update(score(task, cond, last), stop=getattr(c, "stop", ""), seconds=round(time.time() - t0, 1),
-               cost=round((rec["in"] * p[0] + rec["cached"] * p[1] + rec["out"] * p[2]) / 1e6, 6), program=last)
+               nudged=nudged, cost=round((rec["in"] * p[0] + rec["cached"] * p[1] + rec["out"] * p[2]) / 1e6, 6), program=last)
     return rec
