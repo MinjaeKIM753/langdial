@@ -1,1 +1,5 @@
---models claude-opus-5-6 claude-haiku-5-5 --tasks merge tax --conds base types --reps 1 --budget 2 --workers 8 --minutes 10
+--models claude-opus-5-6 --tasks undo quote case bundle merge --reps 5 --budget 27 --workers 12 --minutes 90
+--models claude-haiku-5-5 --tasks undo quote case bundle merge --reps 20 --budget 6 --workers 16 --minutes 90
+--models claude-opus-5-6 --tasks expire tax limit change decimals --reps 5 --budget 27 --workers 12 --minutes 90
+--models claude-haiku-5-5 --tasks expire tax limit change decimals --reps 20 --budget 6 --workers 16 --minutes 90
+--models claude-haiku-5-5 --tasks calc csv semver json template sheet schedule diff glob invoice vm booking regex markdown cache include rotate cached rates notify --reps 5 --budget 4 --workers 16 --minutes 90
