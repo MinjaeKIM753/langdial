@@ -12,7 +12,7 @@ Six current models from OpenAI, Google and Anthropic were measured on 2027-01-01
 
 1. **No feature made any model solve clearly more tasks.** The four larger models already solve 92 to 100% of the change requests without any feature, so there was little left to gain.
 2. **Types made the smallest model worse.** gpt-6-luna went from 50% to 18% of the change requests solved. Almost half of its final answers with types were shorter than 400 characters, often a stub such as `return [];`, against about a quarter without types.
-3. **How a feature is written matters too.** With `list[int]`, gpt-6-luna kept closing the bracket wrongly (`list[str>`), which made 141 syntax errors in 200 runs. With `list<int>` there were 9. The loss went from 33 to 17 points. This mistake is in no final program of the other five models.
+3. **How a feature is written matters too.** With `list[int]`, gpt-6-luna kept closing the bracket wrongly (`list[str>`) and had 141 syntax errors in 200 runs. With `list<int>` there were 9. The loss went from 33 to 17 points. This mistake is in no final program of the other five models.
 4. **Types cost more without solving more on three other models:** 11% more on gpt-6.3-astra, 18% on gemini-4-hydrogen and 19% on claude-haiku-5-5.
 5. **Detailed errors saved money where a model often fails the check.** On the small programs, claude-haiku-5-5 went from 1.6 to 0.7 failed checks per run and cost 26% less, with the same pass rate.
 6. **No run used files or the network where the task did not ask for it**, with or without the effect switch. The tasks did not tempt the models to do so, so this says little about safety.
